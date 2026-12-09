@@ -1,0 +1,11 @@
+# Marico AI General Trade Telecaller — Zero-Cost Prototype Dependencies
+# Python 3.11+ recommended
+
+google-genai>=1.0.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+pandas>=2.2.0
+openpyxl>=3.1.5
+edge-tts>=6.1.12
+python-dotenv>=1.0.1
