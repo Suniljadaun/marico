@@ -1,0 +1,29 @@
+﻿services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: marico-redis-hotstate
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  telecaller-api:
+    build:
+      context: ../..
+      dockerfile: marico_telecaller/deploy/Dockerfile
+    container_name: marico-telecaller-api
+    env_file:
+      - ../../.env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - MARICO_DATA_PATH=/app/Marico_Synthetic_Data.xlsx
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
