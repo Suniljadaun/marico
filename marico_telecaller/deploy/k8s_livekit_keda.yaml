@@ -1,0 +1,85 @@
+# Production Kubernetes + KEDA Autoscaling Manifest for 5L/day (195 pods) & 10L/day 2x Surge (391 pods)
+# Deployed active-active across GCP asia-south1 (Mumbai) and asia-south2 (Delhi-NCR) for DPDP residency.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marico-livekit-voice-worker
+  namespace: marico-telecalling
+  labels:
+    app: marico-voice-worker
+    tier: real-time-voice
+spec:
+  replicas: 20
+  selector:
+    matchLabels:
+      app: marico-voice-worker
+  template:
+    metadata:
+      labels:
+        app: marico-voice-worker
+    spec:
+      # Critical for zero dropped calls during KEDA scale-down (exceeds max 2-3 min call duration)
+      terminationGracePeriodSeconds: 600
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: marico-voice-worker
+      containers:
+        - name: voice-worker
+          image: asia-south1-docker.pkg.dev/marico-setu-prod/telecaller/voice-worker:v1.0.0
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: "4000m"
+              memory: "8Gi"
+            limits:
+              cpu: "4000m"
+              memory: "8Gi"
+          env:
+            - name: MAX_CONCURRENT_CALLS_PER_POD
+              value: "20"
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: marico-voice-secrets
+                  key: redis-cluster-url
+            - name: SARVAM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: marico-voice-secrets
+                  key: sarvam-api-key
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: marico-voice-secrets
+                  key: gemini-api-key
+          lifecycle:
+            preStop:
+              exec:
+                # Signal worker to stop accepting new SIP rooms and drain active calls cleanly
+                command: ["/bin/sh", "-c", "kill -TERM 1 && sleep 5"]
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: marico-voice-worker-keda
+  namespace: marico-telecalling
+spec:
+  scaleTargetRef:
+    name: marico-livekit-voice-worker
+  minReplicaCount: 20     # Warm pool for off-peak windows (10:00-12:00)
+  maxReplicaCount: 400    # 2x festival surge headroom: 400 pods x 20 calls/pod = 8,000 SIP channels
+  pollingInterval: 10
+  cooldownPeriod: 300     # Prevent flapping between calling windows
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus-operated.monitoring.svc:9090
+        metricName: livekit_active_voice_calls
+        query: sum(livekit_agent_active_jobs{namespace="marico-telecalling"})
+        # Scale out proactively at 16 active calls/pod (80% of 20-call capacity)
+        threshold: "16"
