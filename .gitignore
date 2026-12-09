@@ -1,0 +1,15 @@
+cd D:\Assignments\Marico\marico_telecaller
+
+@"
+.venv/
+venv/
+.env
+*.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.DS_Store
+outputs/*.jsonl
+!outputs/.gitkeep
+"@ | Set-Content -Encoding UTF8 .gitignore

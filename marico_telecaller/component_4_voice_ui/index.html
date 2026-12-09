@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marico AI General Trade Telecaller — Live Voice & Ops Console</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --panel-2: #17233d;
+      --border: #243456;
+      --text: #e6edf8;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+    header .sub { font-size: 12px; color: var(--muted); }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .badge.green { color: #86efac; border-color: #166534; background: #052e16; }
+    .badge.amber { color: #fde68a; border-color: #92400e; background: #451a03; }
+    .badge.red { color: #fca5a5; border-color: #991b1b; background: #450a0a; }
+    .badge.blue { color: #7dd3fc; border-color: #075985; background: #082f49; }
+
+    .grid {
+      flex: 1; display: grid; grid-template-columns: 300px 1fr 380px;
+      gap: 12px; padding: 12px; min-height: 0;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    }
+    .card-header {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,0.02);
+    }
+    .scroll { flex: 1; overflow-y: auto; padding: 10px 12px; }
+
+    .q-item {
+      padding: 10px; margin-bottom: 8px; border-radius: 8px;
+      background: var(--panel-2); border: 1px solid var(--border); cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .q-item:hover { border-color: var(--accent); }
+    .q-item.dnc { opacity: 0.72; border-color: #7f1d1d; }
+    .q-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+    .q-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .msg { max-width: 82%; padding: 10px 13px; border-radius: 10px; margin-bottom: 10px; font-size: 13.5px; line-height: 1.45; }
+    .msg.agent { background: #142645; border: 1px solid #1e3a66; align-self: flex-start; }
+    .msg.retailer { background: #0f3629; border: 1px solid #166534; align-self: flex-end; margin-left: auto; }
+    .msg .who { font-size: 10.5px; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .chat-box { display: flex; flex-direction: column; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); background: #0e1627; }
+    .chip {
+      font-size: 11px; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .controls { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--panel); }
+    input[type="text"] {
+      flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    button {
+      padding: 9px 14px; border-radius: 8px; border: none; font-weight: 600;
+      font-size: 13px; cursor: pointer; transition: opacity 0.15s;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #061322; }
+    .btn-mic { background: var(--green); color: #052e16; min-width: 112px; }
+    .btn-mic.listening { background: var(--red); color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+    .section-title { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.6px; margin: 10px 0 6px; }
+    .cart-row {
+      display: flex; justify-content: space-between; font-size: 12.5px;
+      padding: 6px 8px; background: var(--panel-2); border-radius: 6px; margin-bottom: 5px;
+    }
+    .total-box {
+      display: flex; justify-content: space-between; padding: 8px 10px;
+      background: #082f49; border: 1px solid #075985; border-radius: 8px; font-weight: 700; font-size: 13.5px; margin-top: 6px;
+    }
+    .tool-pill {
+      font-size: 11px; padding: 5px 8px; border-radius: 6px; margin-bottom: 5px;
+      background: #0d1b33; border-left: 3px solid var(--accent); font-family: Consolas, monospace;
+    }
+    pre {
+      background: #070d18; border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px; font-size: 11px; color: #a7f3d0; overflow-x: auto; max-height: 200px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Marico AI General Trade Telecaller</h1>
+      <div class="sub">Project SETU 2.0 Prototype · Two-Way Multilingual Voice + Deterministic DMS Guardrails</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <label style="font-size:12px; color:var(--muted); display:flex; align-items:center; gap:5px;">
+        <input type="checkbox" id="ttsToggle" checked /> Neural Voice Out (Edge-TTS)
+      </label>
+      <span id="modelBadge" class="badge blue">Model: ready</span>
+      <span id="latencyBadge" class="badge">Latency: --</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: Campaign Dial Queue -->
+    <div class="card">
+      <div class="card-header">
+        <span>Outbound Dial Queue</span>
+        <span id="queueCount" class="badge">Loading...</span>
+      </div>
+      <div class="scroll" id="queueList"></div>
+    </div>
+
+    <!-- CENTER: Live Voice Call -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <span id="callTitle">Select a retailer from the queue to start a call</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <span id="langBadge" class="badge blue">Lang: --</span>
+          <span id="statusBadge" class="badge">IDLE</span>
+        </div>
+      </div>
+
+      <div class="scroll chat-box" id="chatBox"></div>
+
+      <!-- 1-Click Surprise Scenario Test Chips -->
+      <div class="chips">
+        <span style="font-size:11px; color:var(--muted); align-self:center;">Quick Test:</span>
+        <button class="chip" onclick="sendQuick('Haan, main bol raha hoon. Parachute 500 ml ke 10 pieces daal do.')">Verify + Order 10x P001</button>
+        <button class="chip" onclick="sendQuick('Actually let us switch to English. Change Parachute 500 ml to 15 pieces.')">Switch English + Edit 15</button>
+        <button class="chip" onclick="sendQuick('Parachute 500 ml ke 10 boxes bhej do.')">CS07: 10 Boxes</button>
+        <button class="chip" onclick="sendQuick('Mujhe Livon Serum 100 ml ke 5 pieces chahiye.')">CS03: OOS Livon 100ml</button>
+        <button class="chip" onclick="sendQuick('Pichhle order mein 4 pieces kam aaye the.')">CS06: Complaint</button>
+        <button class="chip" onclick="sendQuick('Abhi dukaan par bheed hai, shaam 5 baje call karna.')">CS02: 5 PM Callback</button>
+        <button class="chip" onclick="sendQuick('Haan bilkul theek hai, order confirm kar dijiye.')">Confirm Order</button>
+      </div>
+
+      <div class="controls">
+        <button id="micBtn" class="btn-mic" onclick="toggleMic()" disabled>🎤 Speak</button>
+        <input type="text" id="msgInput" placeholder="Speak via Mic or type retailer reply..." onkeydown="if(event.key==='Enter') sendTyped()" disabled />
+        <button id="sendBtn" class="btn-primary" onclick="sendTyped()" disabled>Send</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Live Redis State, Smart Basket & DMS JSON -->
+    <div class="card">
+      <div class="card-header">
+        <span>Live Redis State & DMS Output</span>
+        <span id="readbackBadge" class="badge amber">Readback: Pending</span>
+      </div>
+      <div class="scroll">
+        <div class="section-title">Live Order Cart (Distributor Billing Price)</div>
+        <div id="cartBox" style="font-size:12px; color:var(--muted);">No items in cart yet.</div>
+        <div class="total-box">
+          <span>Total Billing Value</span>
+          <span id="totalVal">INR 0.00</span>
+        </div>
+
+        <div class="section-title">Pre-Call Smart Basket (SOQ + Cross-Sell)</div>
+        <div id="basketBox" style="font-size:12px; color:var(--muted);">Start a call to view Smart Basket.</div>
+
+        <div class="section-title">Deterministic Tool Execution Trace</div>
+        <div id="toolBox" style="font-size:12px; color:var(--muted);">No tool calls yet.</div>
+
+        <div class="section-title">Latest Persisted DMS Event (outputs/*.jsonl)</div>
+        <pre id="dmsJson">No DMS events emitted yet.</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentCallId = null;
+    let currentVoice = { stt_locale: "hi-IN", tts_voice: "hi-IN-MadhurNeural" };
+    let currentAudio = null;
+    let recognition = null;
+    let isListening = false;
+
+    async function loadQueue() {
+      const res = await fetch("/api/queue");
+      const data = await res.json();
+      document.getElementById("queueCount").textContent = `${data.queue.length} Top / ${data.dnc_blocked.length} DNC`;
+
+      const list = document.getElementById("queueList");
+      list.innerHTML = "";
+
+      data.dnc_blocked.forEach(d => {
+        const div = document.createElement("div");
+        div.className = "q-item dnc";
+        div.onclick = () => startCall(d.retailer_id);
+        div.innerHTML = `
+          <div class="q-top">
+            <span>${d.retailer_id} · ${d.retailer_name}</span>
+            <span class="badge red">DNC</span>
+          </div>
+          <div class="q-meta">${d.preferred_language} · ${d.distributor_id} · Click to verify TRAI block</div>
+        `;
+        list.appendChild(div);
+      });
+
+      data.queue.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "q-item";
+        div.onclick = () => startCall(c.retailer_id);
+        div.innerHTML = `
+          <div class="q-top">
+            <span>${c.retailer_id} · ${c.retailer_name}</span>
+            <span class="badge green">${c.priority_score}</span>
+          </div>
+          <div class="q-meta">${c.preferred_language} · ${c.distributor_id} · ${c.calling_window}</div>
+          <div class="q-meta" style="color:#7dd3fc;">${c.bucket} · ${c.reason}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    async function startCall(retailerId) {
+      stopAudio();
+      const res = await fetch("/api/call/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ retailer_id: retailerId })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert("Dialer Blocked: " + (data.detail || "Unable to start call"));
+        return;
+      }
+
+      currentCallId = data.call_id;
+      currentVoice = data.voice_config;
+      document.getElementById("callTitle").textContent =
+        `${data.session_state.retailer_name} (${retailerId} · ${data.session_state.distributor_id})`;
+      document.getElementById("modelBadge").textContent = `Model: ${data.model_used}`;
+      document.getElementById("chatBox").innerHTML = "";
+      document.getElementById("toolBox").innerHTML = "<div style='color:var(--muted);'>Call started. Awaiting retailer identity verification...</div>";
+      document.getElementById("micBtn").disabled = false;
+      document.getElementById("msgInput").disabled = false;
+      document.getElementById("sendBtn").disabled = false;
+
+      appendMessage("agent", data.agent_text, data.active_language);
+      renderState(data.session_state);
+      renderSmartBasket(data.smart_basket);
+      speakText(data.agent_text, data.voice_config);
+    }
+
+    async function sendUtterance(text) {
+      if (!currentCallId || !text.trim()) return;
+      stopAudio();
+      appendMessage("retailer", text);
+      document.getElementById("msgInput").value = "";
+      document.getElementById("sendBtn").disabled = true;
+
+      try {
+        const res = await fetch("/api/call/message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ call_id: currentCallId, text })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendMessage("agent", "Error: " + (data.detail || "Request failed"));
+          return;
+        }
+        currentVoice = data.voice_config;
+        document.getElementById("latencyBadge").textContent = `Latency: ${data.latency_ms} ms`;
+        document.getElementById("modelBadge").textContent = `Model: ${data.model_used}`;
+
+        appendMessage("agent", data.agent_text, data.active_language);
+        renderTools(data.tool_calls);
+        renderState(data.session_state);
+        refreshOutputs();
+        speakText(data.agent_text, data.voice_config);
+      } finally {
+        document.getElementById("sendBtn").disabled = false;
+      }
+    }
+
+    function sendTyped() {
+      sendUtterance(document.getElementById("msgInput").value);
+    }
+    function sendQuick(text) {
+      sendUtterance(text);
+    }
+
+    function stopAudio() {
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    async function speakText(text, voiceCfg) {
+      if (!document.getElementById("ttsToggle").checked || !text) return;
+      stopAudio();
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, voice: voiceCfg.tts_voice })
+        });
+        if (!res.ok) throw new Error("Edge-TTS unavailable");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        currentAudio = new Audio(url);
+        currentAudio.onended = () => URL.revokeObjectURL(url);
+        await currentAudio.play();
+      } catch {
+        if ("speechSynthesis" in window) {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = voiceCfg.stt_locale || "hi-IN";
+          window.speechSynthesis.speak(u);
+        }
+      }
+    }
+
+    function toggleMic() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert("Web Speech API requires Google Chrome or Microsoft Edge.");
+        return;
+      }
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+      stopAudio();
+      recognition = new SpeechRec();
+      recognition.lang = currentVoice.stt_locale || "hi-IN";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      const btn = document.getElementById("micBtn");
+      recognition.onstart = () => {
+        isListening = true;
+        btn.classList.add("listening");
+        btn.textContent = "⏹ Listening...";
+      };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        sendUtterance(transcript);
+      };
+      recognition.onerror = (e) => {
+        console.warn("Mic error:", e.error);
+      };
+      recognition.onend = () => {
+        isListening = false;
+        btn.classList.remove("listening");
+        btn.textContent = "🎤 Speak";
+      };
+      recognition.start();
+    }
+
+    function appendMessage(role, text, lang = "") {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.innerHTML = `<div class="who">${role === "agent" ? "Marico AI Agent" + (lang ? " · " + lang : "") : "Retailer"}</div>${text}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderState(st) {
+      document.getElementById("langBadge").textContent = `Lang: ${st.active_language}`;
+      const sb = document.getElementById("statusBadge");
+      sb.textContent = st.status;
+      sb.className = "badge " + (st.status === "CONFIRMED" ? "green" : st.status === "ACTIVE" ? "blue" : "amber");
+
+      const rb = document.getElementById("readbackBadge");
+      rb.textContent = st.readback_completed ? "Readback: Verified" : "Readback: Pending";
+      rb.className = "badge " + (st.readback_completed ? "green" : "amber");
+
+      const cartBox = document.getElementById("cartBox");
+      if (!st.items || st.items.length === 0) {
+        cartBox.innerHTML = "<div style='color:var(--muted);'>No items in cart yet.</div>";
+      } else {
+        cartBox.innerHTML = st.items.map(i => `
+          <div class="cart-row">
+            <span><b>${i.product_name} ${i.pack_size}</b> (${i.quantity} ${i.selling_unit})</span>
+            <span>INR ${i.line_total_inr}</span>
+          </div>
+        `).join("");
+      }
+      document.getElementById("totalVal").textContent = `INR ${Number(st.total_order_value_inr || 0).toFixed(2)}`;
+    }
+
+    function renderSmartBasket(b) {
+      const box = document.getElementById("basketBox");
+      let html = (b.core || []).map(i => `
+        <div class="cart-row">
+          <span><b>${i.sku_id}</b> ${i.product_name} ${i.pack_size}</span>
+          <span>SOQ: ${i.suggested_qty} (Stk ${i.available_stock})</span>
+        </div>
+      `).join("");
+      if (b.cross_sell) {
+        html += `<div class="cart-row" style="border:1px dashed var(--accent);">
+          <span><b>${b.cross_sell.rec_type}:</b> ${b.cross_sell.product_name} ${b.cross_sell.pack_size}</span>
+          <span>Qty: ${b.cross_sell.suggested_qty}</span>
+        </div>`;
+      }
+      box.innerHTML = html || "No recommendations.";
+    }
+
+    function renderTools(tools) {
+      if (!tools || tools.length === 0) return;
+      const box = document.getElementById("toolBox");
+      if (box.textContent.includes("Awaiting")) box.innerHTML = "";
+      tools.forEach(t => {
+        const div = document.createElement("div");
+        div.className = "tool-pill";
+        div.textContent = `${t.tool}(${JSON.stringify(t.args)}) -> ${t.status}`;
+        box.prepend(div);
+      });
+    }
+
+    async function refreshOutputs() {
+      const res = await fetch("/api/outputs");
+      const data = await res.json();
+      const latest =
+        (data.orders && data.orders[0]) ||
+        (data.escalations && data.escalations[0]) ||
+        (data.callbacks && data.callbacks[0]) ||
+        (data.market_insights && data.market_insights[0]) ||
+        null;
+      if (latest) {
+        document.getElementById("dmsJson").textContent = JSON.stringify(latest, null, 2);
+      }
+    }
+
+    loadQueue();
+    refreshOutputs();
+  </script>
+</body>
+</html>

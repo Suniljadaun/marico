@@ -1,0 +1,6 @@
+{"event_type": "DNC_OPT_OUT_RECORDED", "timestamp_utc": "2026-12-09T16:01:49.215136+00:00", "call_id": "CALL-E60B7146", "retailer_id": "R005", "reason": "Asked not to call again"}
+{"event_type": "DNC_OPT_OUT_RECORDED", "timestamp_utc": "2026-12-09T16:01:57.913527+00:00", "call_id": "CALL-0BDE8B64", "retailer_id": "R005", "reason": "Asked not to call again"}
+{"event_type": "DNC_OPT_OUT_RECORDED", "timestamp_utc": "2026-12-09T16:01:59.046760+00:00", "call_id": "CALL-3E2AEA46", "retailer_id": "R005", "reason": "Asked not to call again"}
+{"event_type": "DNC_OPT_OUT_RECORDED", "timestamp_utc": "2026-12-09T16:03:42.040810+00:00", "call_id": "CALL-11F696DC", "retailer_id": "R005", "reason": "Asked not to call again"}
+{"event_type": "DNC_OPT_OUT_RECORDED", "timestamp_utc": "2026-12-09T16:03:43.186053+00:00", "call_id": "CALL-BAC333A0", "retailer_id": "R005", "reason": "Asked not to call again"}
+{"event_type": "DNC_OPT_OUT_RECORDED", "timestamp_utc": "2026-12-09T16:06:15.981340+00:00", "call_id": "CALL-3EDD366F", "retailer_id": "R005", "reason": "Asked not to call again"}
